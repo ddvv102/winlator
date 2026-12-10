@@ -7,8 +7,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
           lfs: true
+      - name: Fetch submodules
+        run: |
+          for p in $(git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}'); do
+            echo "== $p"
+            git submodule update --init --depth 1 "$p" || echo "FAILED: $p"
+          done
+      - name: Fetch SDL2
+        run: |
+          SHA=$(git ls-tree HEAD app/src/main/cpp/sdl2 | awk '{print $3}')
+          echo "SDL2 commit: $SHA"
+          rm -rf app/src/main/cpp/sdl2
+          git clone https://github.com/libsdl-org/SDL app/src/main/cpp/sdl2
+          cd app/src/main/cpp/sdl2
+          git checkout "$SHA" || git checkout release-2.30.9
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
